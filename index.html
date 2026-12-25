@@ -17,7 +17,17 @@ spawn-=dt;pick-=dt;storm-=dt;if(spawn<=0){let y=rnd(190,590);entities.push({type
 for(let e of entities){e.x-=speed*dt;e.t+=dt;if(e.type==='enemy'){const previousY=e.y;e.cool=Math.max(0,e.cool-dt);if(e.n){let target=clamp(p.y-45,150,610);e.base+=clamp(target-e.base,-35,35)*dt;e.y=e.base+Math.sin(e.t*2.1)*34}else e.y+=300*dt;const visualSpeed=dt>0?(e.y-previousY)/dt:0;e.visualVy=(e.visualVy||0)+(visualSpeed-(e.visualVy||0))*(1-Math.exp(-dt*10));e.visualTilt=(e.visualTilt||0)+(clamp(-e.visualVy/600,-.22,.22)-(e.visualTilt||0))*(1-Math.exp(-dt*9));if(e.n&&!e.cool&&Math.abs(e.x-p.x)<36&&Math.abs(e.y-p.y)<75&&p.n){let dy=p.y-e.y;if(dy< -25&&dy> -75){e.n--;e.cool=.7;p.vy=-205;burst(e.x,e.y-43,'#efb9ff',20);score+=35;if(!e.n){kills++;score+=65}}else if(dy>25&&dy<75){hit();e.cool=.7}else if(Math.abs(dy)<25){p.vy-=70;e.base-=12;e.cool=.35}}}else if(e.type==='balloon'){if(Math.hypot(e.x-p.x,e.y-(p.y-20))<43&&p.n){e.dead=true;if(p.n<2)p.n++;else score+=25;burst(e.x,e.y,'#ffe884',16)}}else if(e.type==='storm'){let active=e.t%3.2>2.1;if(active&&Math.abs(e.x-p.x)<26&&p.y>e.y+15&&p.y<e.y+165)hit()}}
 entities=entities.filter(e=>!e.dead&&e.x> -100&&e.y<H+60);for(let a of particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=190*dt;a.life-=dt}particles=particles.filter(a=>a.life>0);hud();if(elapsed>7)$('tip').hidden=true}
 function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}function line(x,y,x2,y2,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}
-function balloon(x,y,color){let g=ctx.createRadialGradient(x-7,y-10,2,x,y,25);g.addColorStop(0,'#fff5df');g.addColorStop(.18,color);g.addColorStop(1,color);ellipse(x,y,17,23,g);ellipse(x-6,y-9,4,8,'#ffffff72');ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y+20);ctx.lineTo(x-5,y+27);ctx.lineTo(x+5,y+27);ctx.fill()}
+const balloonAtlas=new Image();
+balloonAtlas.src=window.BR_ART?.['balloons.webp']||'assets/balloons.webp';
+const balloonFrames={'#ff6660':0,'#ffc64e':1,'#a36de4':2,'#56cf9d':3};
+function balloon(x,y,color){
+  const pose=balloonFrames[color];
+  if(pose!==undefined&&balloonAtlas.complete&&balloonAtlas.naturalWidth===288&&balloonAtlas.naturalHeight===384){
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.drawImage(balloonAtlas,(pose%2)*144,Math.floor(pose/2)*192,144,192,x-19.5,y-25,39,52);
+    return;
+  }
+let g=ctx.createRadialGradient(x-7,y-10,2,x,y,25);g.addColorStop(0,'#fff5df');g.addColorStop(.18,color);g.addColorStop(1,color);ellipse(x,y,17,23,g);ellipse(x-6,y-9,4,8,'#ffffff72');ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y+20);ctx.lineTo(x-5,y+27);ctx.lineTo(x+5,y+27);ctx.fill()}
 function pilot(x,y,n,enemy=false,phase=0,flap=0){ctx.save();ctx.translate(x,y);let colors=enemy?['#a36de4','#f5a34c']:['#ff6660','#ffc64e'];if(n===1){line(0,-26,0,7,'#68566a',1.5);balloon(0,-49,colors[0])}if(n===2){line(-18,-29,0,7,'#68566a',1.5);line(18,-32,0,7,'#68566a',1.5);balloon(-18,-52,colors[0]);balloon(18,-55,colors[1])}let arm=Math.sin(phase*12)*5+(flap?12:0);line(-9,8,-25,6-arm,'#f2b989',7);line(10,8,25,6-arm,'#f2b989',7);line(-6,22,-14,31,'#34465c',8);line(6,22,14,30,'#34465c',8);ellipse(0,13,14,17,enemy?'#784aa9':'#247bd1');ellipse(0,-5,15,15,'#f6c49a');ellipse(-1,-13,16,9,enemy?'#66465c':'#254767');ellipse(5,-5,2.3,2.7,'#243043');ellipse(11,1,3,2,'#eaa28e');if(enemy)line(1,-10,8,-8,'#473046',2);else line(4,2,8,2,'#9e614d',1.4);ctx.restore()}
 // Six crisp kitten poses, packed in a 360 x 240 transparent atlas.
 const heroSprite=new Image();
